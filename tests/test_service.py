@@ -93,6 +93,10 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(os.listdir(os.path.join(self.root, "system")), [])
         self.assertEqual(os.listdir(kept), ["inner"])
 
+    def test_wait_for(self):
+        self.assertTrue(enable.wait_for(self.root, seconds=0))
+        self.assertFalse(enable.wait_for(os.path.join(self.root, "binder-control"), seconds=1))
+
 
 if __name__ == "__main__":
     unittest.main()

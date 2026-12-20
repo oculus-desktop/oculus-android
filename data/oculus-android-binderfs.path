@@ -1,0 +1,7 @@
+[Unit]
+Description=Mount binderfs once Android has been set up
+# Waydroid mounts it only with its container, and `waydroid init` needs it before there is one
+
+[Path]
+PathExists=/etc/waydroid-extra/images/system.img
+Unit=dev-binderfs.mount

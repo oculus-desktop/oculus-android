@@ -12,6 +12,10 @@ install_data('oculus-android-menu.path', install_dir: prefix / 'lib' / 'systemd'
 foreach name : ['oculus-android-menu.path', 'oculus-android-menu.service']
     install_symlink(name, pointing_to: '..' / name, install_dir: prefix / 'lib' / 'systemd' / 'user' / 'default.target.wants')
 endforeach
+# binderfs for setup; nothing is mounted on a computer that never sets Android up
+install_data('oculus-android-binderfs.path', install_dir: prefix / 'lib' / 'systemd' / 'system')
+install_symlink('oculus-android-binderfs.path', pointing_to: '..' / 'oculus-android-binderfs.path',
+    install_dir: prefix / 'lib' / 'systemd' / 'system' / 'paths.target.wants')
 install_data('oculus-android-cleanup', install_dir: libexecdir, install_mode: 'rwxr-xr-x')
 # NVIDIA rendering; does nothing without the app's Nvidia extension
 install_data('oculus-android-venus.service', install_dir: prefix / 'lib' / 'systemd' / 'user')
