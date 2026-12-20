@@ -72,17 +72,17 @@ class ServiceTest(unittest.TestCase):
         self.assertFalse(erase.mounted_inside("/var/lib/way", table))
 
     @unittest.skipIf(setup is None, "PyGObject is not installed")
-    def test_nvidia_only(self):
+    def test_nvidia_present(self):
         def node(number, driver):
             device = os.path.join(self.root, "class", "drm", "renderD{}".format(number), "device")
             os.makedirs(device)
             os.symlink("/sys/bus/pci/drivers/" + driver, os.path.join(device, "driver"))
 
-        self.assertFalse(setup.nvidia_only(self.root))
-        node(128, "nvidia")
-        self.assertTrue(setup.nvidia_only(self.root))
-        node(129, "amdgpu")
-        self.assertFalse(setup.nvidia_only(self.root))
+        self.assertFalse(setup.has_nvidia(self.root))
+        node(128, "i915")
+        self.assertFalse(setup.has_nvidia(self.root))
+        node(129, "nvidia")
+        self.assertTrue(setup.has_nvidia(self.root))
 
     def test_erasing_does_not_follow_links(self):
         kept = os.path.join(self.root, "kept")

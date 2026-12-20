@@ -1,11 +1,13 @@
 #!/usr/bin/python3 -I
 # Copyright 2026 Oculus Desktop
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""On a computer whose only GPU is NVIDIA, sets Android up to render through waydroid-nvidia's Venus proxy
-(the app's Nvidia extension, installed for everyone from Oculus); anywhere else undoes that. Run as root before Waydroid's container service starts, so a
+"""On a computer whose display is on an NVIDIA GPU, sets Android up to render through waydroid-nvidia's Venus proxy
+(the app's Nvidia extension, installed for everyone from Oculus); with the display on another GPU, Android renders on that
+one. The display's GPU is the one switcheroo-control calls the default. Anywhere else undoes all that. Run as root before Waydroid's container service starts, so a
 driver update or a changed graphics card is noticed. Android only renders in software without it."""
 import configparser
 import glob
+import json
 import os
 import shutil
 import stat
@@ -48,9 +50,44 @@ def render_nodes(sysfs="/sys"):
     return nodes
 
 
-def choose(nodes, modeset, version, description):
-    """The NVIDIA render node to use, or None. With an Intel or AMD GPU too, Waydroid uses that one as it is."""
-    if not nodes or any(driver != "nvidia" for _, driver in nodes):
+def switcheroo():
+    """switcheroo-control's GPUs as JSON text; "" where it isn't running."""
+    try:
+        out = subprocess.run(["/usr/bin/busctl", "--system", "--json=short", "get-property", "net.hadess.SwitcherooControl",
+                              "/net/hadess/SwitcherooControl", "net.hadess.SwitcherooControl", "GPUs"],
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return out.stdout if out.returncode == 0 else ""
+
+
+def display_gpu(nodes, text, sysfs="/sys"):
+    """(render node, driver) of the GPU the display is on: the one switcheroo-control calls the default, else the only
+    GPU. None when it can't be told."""
+    try:
+        gpus = [{key: value["data"] for key, value in gpu.items()} for gpu in json.loads(text)["data"]]
+    except (ValueError, KeyError, TypeError):
+        gpus = []
+    chosen = [gpu for gpu in gpus if gpu.get("Default")]
+    if len(chosen) == 1:
+        env = dict(zip(chosen[0].get("Environment", [])[::2], chosen[0].get("Environment", [])[1::2]))
+        pci = env.get("DRI_PRIME", "")
+        if pci.startswith("pci-"):
+            address = "{}:{}:{}.{}".format(*pci[4:].split("_")) if pci.count("_") == 3 else ""
+            for node, driver in nodes:
+                device = os.path.realpath(os.path.join(sysfs, "class/drm", os.path.basename(node), "device"))
+                if address and os.path.basename(device) == address:
+                    return node, driver
+        elif env.get("__GLX_VENDOR_LIBRARY_NAME") == "nvidia":
+            found = [(node, driver) for node, driver in nodes if driver == "nvidia"]
+            return found[0] if len(found) == 1 else None
+        return None
+    return nodes[0] if len(nodes) == 1 else None
+
+
+def choose(nodes, modeset, version, description, display=None):
+    """The NVIDIA render node to use, or None: only when the display is on it (`display`, from display_gpu)."""
+    if not display or display[1] != "nvidia" or display not in nodes:
         return None
     try:
         major = int(version.split(".")[0])
@@ -58,7 +95,7 @@ def choose(nodes, modeset, version, description):
         return None
     if modeset.strip() != "Y" or major < MINIMUM_DRIVER or "Open Kernel Module" not in description:
         return None
-    return nodes[0][0]
+    return display[0]
 
 
 def _trusted(folder, top, owner):
@@ -102,8 +139,9 @@ def link_host(extension, link=HOST_LINK):
         os.symlink(os.path.join(extension, "host"), link)
 
 
-def configure(config, node):
-    """Brings waydroid.cfg to what `node` (None: no NVIDIA rendering) needs; True if that changed it."""
+def configure(config, node, venus=True):
+    """Brings waydroid.cfg to what `node` needs: NVIDIA rendering (`venus`), the GPU to render on when it isn't Waydroid's
+    first one, or None for neither; True if that changed it."""
     before = {name: dict(config[name]) for name in config.sections()}
     for section in ("waydroid", "properties"):
         if not config.has_section(section):
@@ -111,6 +149,11 @@ def configure(config, node):
     waydroid, properties = config["waydroid"], config["properties"]
     # Leftovers of rendering in software (gralloc) would keep the guest from picking its allocator
     touched = [("waydroid", key) for key in KEYS] + [("properties", key) for key in (*PROPERTIES, "ro.hardware.gralloc")]
+    if node and not venus and "nvidia_venus_socket" in waydroid:
+        # Was rendering through NVIDIA's proxy: put back what was there first
+        configure(config, None)
+        waydroid = config["waydroid"]
+        properties = config["properties"]
     if node:
         if waydroid.get(MARKER) != "1":
             config.remove_section(SAVED)
@@ -120,11 +163,12 @@ def configure(config, node):
                     config[SAVED][section + "." + key] = config[section][key]
         waydroid[MARKER] = "1"
         waydroid["drm_device"] = node
-        waydroid["nvidia_venus_socket"] = SOCKET
-        # A frozen container and the render server lose each other
-        waydroid["suspend_action"] = "none"
-        properties.pop("ro.hardware.gralloc", None)
-        properties.update(PROPERTIES)
+        if venus:
+            waydroid["nvidia_venus_socket"] = SOCKET
+            # A frozen container and the render server lose each other
+            waydroid["suspend_action"] = "none"
+            properties.pop("ro.hardware.gralloc", None)
+            properties.update(PROPERTIES)
     elif waydroid.get(MARKER) == "1":
         saved = config[SAVED] if config.has_section(SAVED) else {}
         for section, key in touched:
@@ -145,33 +189,39 @@ def _read(path):
         return ""
 
 
-def apply(node, guest, config_path=CFG, copy=COPY):
+def apply(node, guest, config_path=CFG, copy=COPY, venus=True):
     config = configparser.ConfigParser()
     config.optionxform = str
     if not config.read(config_path):
         return False  # Android isn't set up
-    if node:
+    if node and venus:
         shutil.copytree(guest, copy, dirs_exist_ok=True)
-    changed = configure(config, node)
+    changed = configure(config, node, venus)
     if changed:
         with open(config_path + ".new", "w") as f:
             config.write(f)
         os.replace(config_path + ".new", config_path)
         # Writes the container's mounts and properties again; the container isn't running yet
         subprocess.run(["/usr/bin/waydroid", "upgrade", "-o"], check=True, timeout=120)
-    if not node:
+    if not (node and venus):
         shutil.rmtree(os.path.dirname(copy), ignore_errors=True)
     return changed
 
 
 def main():
-    node = None
+    nodes = render_nodes()
+    display = display_gpu(nodes, switcheroo()) if len(nodes) > 1 else (nodes[0] if nodes else None)
     extension = find_extension()
+    node = None
     if extension:
-        node = choose(render_nodes(), _read("/sys/module/nvidia_drm/parameters/modeset"),
-                      _read("/sys/module/nvidia/version"), _read("/proc/driver/nvidia/version"))
+        node = choose(nodes, _read("/sys/module/nvidia_drm/parameters/modeset"),
+                      _read("/sys/module/nvidia/version"), _read("/proc/driver/nvidia/version"), display)
     link_host(extension if node else None)
-    apply(node, os.path.join(extension, "guest") if extension else None)
+    if node or not display or display == nodes[0]:
+        apply(node, os.path.join(extension, "guest") if extension else None)
+    else:
+        # Not NVIDIA's, and not the first: Waydroid would otherwise render on a GPU the display isn't on
+        apply(display[0], None, venus=False)
 
 
 if __name__ == "__main__":

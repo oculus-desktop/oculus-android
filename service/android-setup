@@ -38,12 +38,11 @@ def variant():
     return "Gapps" if PREFIX + "Gapps/" in os.readlink(IMAGES) else "Vanilla"
 
 
-def nvidia_only(sysfs="/sys"):
-    """Whether every GPU that renders is NVIDIA's, so Android needs the Nvidia extension. The image's own script decides
-    whether it is then used."""
-    drivers = [os.path.basename(os.path.realpath(os.path.join(node, "device/driver")))
-               for node in glob.glob(os.path.join(sysfs, "class/drm/renderD*"))]
-    return bool(drivers) and all(driver == "nvidia" for driver in drivers)
+def has_nvidia(sysfs="/sys"):
+    """Whether a GPU that renders is NVIDIA's, so Android may need the Nvidia extension. The image's own script decides
+    whether it is used: that is when the display is on the NVIDIA GPU, as switcheroo-control says."""
+    return any(os.path.basename(os.path.realpath(os.path.join(node, "device/driver"))) == "nvidia"
+               for node in glob.glob(os.path.join(sysfs, "class/drm/renderD*")))
 
 
 class Service:
@@ -110,7 +109,7 @@ class Service:
             other = "Gapps" if chosen == "Vanilla" else "Vanilla"
             values = {"variant": chosen, "install": "{0}{1};{0}Vendor".format(PREFIX, chosen),
                       "remove": PREFIX + other}
-            if nvidia_only():
+            if has_nvidia():
                 values["install"] += ";" + APP + ".Nvidia"
             self.steps(invocation, sender, [("enable", values)])
         elif method == "Disable":
