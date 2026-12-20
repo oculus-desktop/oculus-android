@@ -1,0 +1,24 @@
+unit = configuration_data()
+unit.set('libexecdir', libexecdir)
+
+configure_file(input: 'oculus-android-bridge.service.in', output: 'oculus-android-bridge.service', configuration: unit,
+    install_dir: prefix / 'lib' / 'systemd' / 'user')
+configure_file(input: 'com.oculusdesktop.AndroidBridge.service.in', output: 'com.oculusdesktop.AndroidBridge.service',
+    configuration: unit, install_dir: datadir / 'dbus-1' / 'services')
+configure_file(input: 'oculus-android-menu.service.in', output: 'oculus-android-menu.service', configuration: unit,
+    install_dir: prefix / 'lib' / 'systemd' / 'user')
+install_data('oculus-android-menu.path', install_dir: prefix / 'lib' / 'systemd' / 'user')
+# Every account, without a preset: they do nothing unless Android has been turned off
+foreach name : ['oculus-android-menu.path', 'oculus-android-menu.service']
+    install_symlink(name, pointing_to: '..' / name, install_dir: prefix / 'lib' / 'systemd' / 'user' / 'default.target.wants')
+endforeach
+install_data('oculus-android-cleanup', install_dir: libexecdir, install_mode: 'rwxr-xr-x')
+# NVIDIA rendering; does nothing without the app's Nvidia extension
+install_data('oculus-android-venus.service', install_dir: prefix / 'lib' / 'systemd' / 'user')
+install_data('10-oculus-nvidia.conf', install_dir: prefix / 'lib' / 'systemd' / 'system' / 'waydroid-container.service.d')
+install_data('oculus-android-nvidia.tmpfiles', rename: 'oculus-android-nvidia.conf', install_dir: prefix / 'lib' / 'tmpfiles.d')
+install_data('70-oculus-android-nvidia.rules', install_dir: prefix / 'lib' / 'udev' / 'rules.d')
+install_data('oculus-android.cil', install_dir: datadir / 'oculus' / 'selinux')
+# The app's own service stops and starts Waydroid's container (oculus-app-services)
+install_data('oculus-android.units', rename: 'oculus-android.ini', install_dir: datadir / 'oculus-app-services' / 'units.d')
+install_data('oculus-android.tmpfiles', rename: 'oculus-android.conf', install_dir: prefix / 'lib' / 'tmpfiles.d')

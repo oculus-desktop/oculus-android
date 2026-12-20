@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch for Android apps being turned off
+
+[Path]
+PathChanged=/etc/waydroid-extra/images
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,53 @@
+app-id: com.oculusdesktop.Android
+runtime: com.oculusdesktop.Platform
+runtime-version: '27.0'
+sdk: com.oculusdesktop.Sdk
+command: com.oculusdesktop.Android
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # For F-Droid. Its signed index and checksums are what is trusted, not the connection.
+  - --share=network
+  # Everything on the host goes through the two services there: no file, device or Flatpak access here
+  - --system-talk-name=com.oculusdesktop.Services.com.oculusdesktop.Android.setup
+  - --talk-name=com.oculusdesktop.AndroidBridge
+
+# The Android images. The setup service installs the ones needed; uninstalling the app removes them.
+add-extensions:
+  com.oculusdesktop.Android.Images.Vanilla:
+    directory: images/vanilla
+    version: '27.0'
+    no-autodownload: true
+    autodelete: true
+  com.oculusdesktop.Android.Images.Gapps:
+    directory: images/gapps
+    version: '27.0'
+    no-autodownload: true
+    autodelete: true
+  com.oculusdesktop.Android.Images.Vendor:
+    directory: images/vendor
+    version: '27.0'
+    no-autodownload: true
+    autodelete: true
+  # Rendering on computers whose only GPU is NVIDIA
+  com.oculusdesktop.Android.Nvidia:
+    directory: nvidia
+    version: '27.0'
+    no-autodownload: true
+    autodelete: true
+
+modules:
+  - name: android
+    buildsystem: meson
+    config-opts:
+      - -Dservices=false
+    # Flatpak mounts the image extensions here and can't create the folders in a read-only /app
+    post-install:
+      - mkdir -p /app/images/vanilla /app/images/gapps /app/images/vendor /app/nvidia
+    sources:
+      - type: dir
+        path: .
+        skip: [build]

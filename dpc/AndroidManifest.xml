@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.oculusdesktop.dpc"
+    android:versionCode="1" android:versionName="0.1">
+  <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="33"/>
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+  <application android:label="Oculus parental controls" android:hasCode="true">
+    <receiver android:name=".Admin" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
+      <meta-data android:name="android.app.device_admin" android:resource="@xml/admin"/>
+      <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter>
+    </receiver>
+    <provider android:name=".Control" android:authorities="com.oculusdesktop.dpc" android:exported="true"/>
+  </application>
+</manifest>

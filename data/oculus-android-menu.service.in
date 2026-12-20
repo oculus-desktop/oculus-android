@@ -1,0 +1,9 @@
+[Unit]
+Description=Remove Android apps from the menu when Android is turned off
+
+[Service]
+Type=oneshot
+ExecStart=@libexecdir@/oculus-android-cleanup
+
+[Install]
+WantedBy=default.target

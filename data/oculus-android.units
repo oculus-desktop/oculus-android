@@ -1,0 +1,3 @@
+# What com.oculusdesktop.Android may stop and start
+[waydroid-container.service]
+App=com.oculusdesktop.Android

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.oculusdesktop.Android</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Android Apps</name>
+  <summary>Install and manage Android apps</summary>
+  <description>
+    <p>Run Android apps alongside your other apps: set Android up, install apps from files or Google Play, and remove them.</p>
+  </description>
+  <launchable type="desktop-id">com.oculusdesktop.Android.desktop</launchable>
+  <developer id="com.oculusdesktop">
+    <name>Oculus Desktop</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="27.0" date="2026-12-19"/>
+  </releases>
+</component>

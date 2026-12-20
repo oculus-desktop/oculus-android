@@ -1,0 +1,5 @@
+# Where the app's actions may write, which has to be there before they run
+d /var/lib/waydroid 0755 root root -
+d /etc/waydroid-extra 0755 root root -
+# The label oculus-android.cil gives it
+Z /etc/waydroid-extra - - - -

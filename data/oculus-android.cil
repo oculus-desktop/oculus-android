@@ -1,0 +1,36 @@
+; Waydroid's container service reads the account's parental controls (malcontent keeps them in AccountsService)
+(allow waydroid_t accountsd_t (dbus (send_msg)))
+(allow accountsd_t waydroid_t (dbus (send_msg)))
+; The web filter's redirect: the service runs nft, which moves to the firewall tools' own domain
+(allow waydroid_t iptables_exec_t (file (getattr open read execute)))
+(allow waydroid_t iptables_t (process (transition)))
+(typetransition waydroid_t iptables_exec_t process iptables_t)
+(allow iptables_t waydroid_t (fd (use)))
+(allow iptables_t waydroid_t (fifo_file (getattr read write ioctl append)))
+(allow iptables_t waydroid_t (process (sigchld)))
+; The web filter's forwarder runs as the account it filters for, and listens on waydroid0
+(allow waydroid_t self (capability (setuid setgid)))
+(allow waydroid_t node_t (udp_socket (node_bind)))
+(allow waydroid_t node_t (tcp_socket (node_bind)))
+(allow waydroid_t unreserved_port_t (udp_socket (name_bind)))
+(allow waydroid_t unreserved_port_t (tcp_socket (name_bind name_connect)))
+(allow waydroid_t self (tcp_socket (listen accept)))
+; malcontent's name service module maps the account's compiled block list
+(allow waydroid_t var_lib_t (dir (getattr open read search)))
+(allow waydroid_t var_lib_t (file (getattr open read map)))
+; Waydroid looks its binder devices up by name in binderfs
+(allow waydroid_t binderfs_t (chr_file (getattr)))
+; Python tries to keep compiled copies of the parental modules beside them, in the read-only system
+(dontaudit waydroid_t lib_t (dir (write)))
+; NVIDIA: Android's graphics connect to the render server, which runs as the account
+(allow waydroid_t var_run_t (dir (search)))
+(allow waydroid_t var_run_t (sock_file (write)))
+(allow waydroid_t unconfined_t (unix_stream_socket (connectto)))
+; Waydroid tells app services when Android has started, for shared folders to be mounted again
+(allow waydroid_t unconfined_service_t (dbus (send_msg)))
+(allow unconfined_service_t waydroid_t (dbus (send_msg)))
+; NVIDIA: Waydroid's service lets the account Android runs for into the render server's folder
+(allow waydroid_t var_run_t (dir (getattr setattr)))
+(allow waydroid_t self (capability (chown fowner)))
+; The app's actions point Waydroid at its images here, and can't write configuration (etc_t) like anything else
+(filecon "/etc/waydroid-extra(/.*)?" any (system_u object_r var_lib_t ((s0) (s0))))

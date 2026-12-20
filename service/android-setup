@@ -1,0 +1,155 @@
+#!/usr/bin/python3 -I
+# Copyright 2026 Oculus Desktop
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""com.oculusdesktop.Services.com.oculusdesktop.Android.setup: what the Android Apps app asks of the host. It holds no
+privilege of its own. Each request names the app's bus connection to oculus-app-services, which checks that it is this
+app, asks polkit and does the work. It takes no paths or commands beyond a folder to share."""
+import glob
+import json
+import os
+
+from gi.repository import Gio, GLib
+
+NAME = "com.oculusdesktop.Services.com.oculusdesktop.Android.setup"
+INTERFACE = "com.oculusdesktop.Android1"
+PATH = "/com/oculusdesktop/Android1"
+APP = "com.oculusdesktop.Android"
+EXECUTOR = ("com.oculusdesktop.AppServices", "/com/oculusdesktop/AppServices", "com.oculusdesktop.AppServices")
+IMAGES = "/etc/waydroid-extra/images/system.img"
+PREFIX = APP + ".Images."
+
+XML = """<node><interface name="com.oculusdesktop.Android1">
+  <property name="Enabled" type="b" access="read"/>
+  <property name="Variant" type="s" access="read"/>
+  <signal name="Progress"><arg type="u" name="percent"/></signal>
+  <method name="Enable"><arg type="s" name="variant" direction="in"/></method>
+  <method name="Disable"/>
+  <method name="Reset"/>
+  <method name="ShareFolder"><arg type="s" name="path" direction="in"/></method>
+  <method name="UnshareFolder"><arg type="s" name="name" direction="in"/></method>
+  <method name="ListFolders"><arg type="a(ss)" name="folders" direction="out"/></method>
+</interface></node>"""
+
+
+def variant():
+    """"Vanilla", "Gapps", or "" when Android apps are off. Uninstalled images leave a link that leads nowhere."""
+    if not os.path.exists(IMAGES):
+        return ""
+    return "Gapps" if PREFIX + "Gapps/" in os.readlink(IMAGES) else "Vanilla"
+
+
+def nvidia_only(sysfs="/sys"):
+    """Whether every GPU that renders is NVIDIA's, so Android needs the Nvidia extension. The image's own script decides
+    whether it is then used."""
+    drivers = [os.path.basename(os.path.realpath(os.path.join(node, "device/driver")))
+               for node in glob.glob(os.path.join(sysfs, "class/drm/renderD*"))]
+    return bool(drivers) and all(driver == "nvidia" for driver in drivers)
+
+
+class Service:
+    def __init__(self, bus):
+        self.bus = bus
+        self.busy = False
+
+    def action(self, name, parameters, sender, done):
+        """Runs one of the app's actions for `sender`; done(output) or done(None, error)."""
+        def finished(bus, result):
+            try:
+                status, output = bus.call_finish(result).unpack()
+            except GLib.Error as e:
+                Gio.DBusError.strip_remote_error(e)
+                done(None, e.message)
+                return
+            if status != 0:
+                lines = output.strip().splitlines()
+                done(None, lines[-1] if lines else "That did not work")
+                return
+            done(output)
+
+        self.bus.call(*EXECUTOR, "RunAction", GLib.Variant("(sa{ss}s)", (name, parameters, sender)),
+                      GLib.VariantType("(is)"), Gio.DBusCallFlags.NONE, GLib.MAXINT, None, finished)
+
+    def changed(self):
+        values = {"Enabled": GLib.Variant("b", variant() != ""), "Variant": GLib.Variant("s", variant())}
+        self.bus.emit_signal(None, PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                             GLib.Variant("(sa{sv}as)", (INTERFACE, values, [])))
+
+    def steps(self, invocation, sender, steps, result=None):
+        """Runs actions one after another and answers the call."""
+        def done(output, error=None):
+            if error is not None:
+                self.finish(invocation, error)
+            elif len(steps) > 1:
+                self.steps(invocation, sender, steps[1:], result)
+            else:
+                self.finish(invocation, None, result(output) if result else None)
+
+        self.action(steps[0][0], steps[0][1], sender, done)
+
+    def finish(self, invocation, error, value=None):
+        if invocation.get_method_name() in ("Enable", "Disable", "Reset"):
+            self.busy = False
+            self.changed()
+        if error is not None:
+            invocation.return_dbus_error("org.freedesktop.DBus.Error.Failed", error)
+        else:
+            invocation.return_value(value)
+
+    def call(self, bus, sender, path, interface, method, parameters, invocation):
+        if method in ("Enable", "Disable", "Reset"):
+            if self.busy:
+                invocation.return_dbus_error("org.freedesktop.DBus.Error.LimitsExceeded",
+                                             "Android apps are already being set up")
+                return
+            self.busy = True
+        if method == "Enable":
+            chosen = parameters.unpack()[0]
+            if chosen not in ("Vanilla", "Gapps"):
+                self.finish(invocation, "Unknown Android image")
+                return
+            other = "Gapps" if chosen == "Vanilla" else "Vanilla"
+            values = {"variant": chosen, "install": "{0}{1};{0}Vendor".format(PREFIX, chosen),
+                      "remove": PREFIX + other}
+            if nvidia_only():
+                values["install"] += ";" + APP + ".Nvidia"
+            self.steps(invocation, sender, [("enable", values)])
+        elif method == "Disable":
+            self.steps(invocation, sender, [("disable", {})])
+        elif method == "Reset":
+            # Before anything is erased: what is shared is the person's own files
+            self.steps(invocation, sender, [("folders", {"verb": "forget"}), ("erase", {})])
+        elif method == "ShareFolder":
+            if variant() == "":
+                invocation.return_dbus_error("org.freedesktop.DBus.Error.Failed", "Android apps are off")
+                return
+            self.steps(invocation, sender, [("folders", {"verb": "add", "folder": parameters.unpack()[0]})])
+        elif method == "UnshareFolder":
+            self.steps(invocation, sender, [("folders", {"verb": "remove", "name": parameters.unpack()[0]})])
+        elif method == "ListFolders":
+            def folders(output):
+                return GLib.Variant("(a(ss))", ([tuple(pair) for pair in json.loads(output)],))
+
+            self.steps(invocation, sender, [("folders", {"verb": "list"})], folders)
+
+    def property(self, bus, sender, path, interface, name):
+        return GLib.Variant("b", variant() != "") if name == "Enabled" else GLib.Variant("s", variant())
+
+    def progress(self, bus, sender, path, interface, signal, parameters):
+        app, _action, percent = parameters.unpack()
+        if app == APP:
+            bus.emit_signal(None, PATH, INTERFACE, "Progress", GLib.Variant("(u)", (percent,)))
+
+
+def main():
+    bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+    service = Service(bus)
+    bus.register_object(PATH, Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], service.call, service.property, None)
+    bus.signal_subscribe(EXECUTOR[0], EXECUTOR[2], "Progress", EXECUTOR[1], None, Gio.DBusSignalFlags.NONE,
+                         service.progress)
+    loop = GLib.MainLoop()
+    Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, None, lambda *_: loop.quit())
+    loop.run()
+
+
+if __name__ == "__main__":
+    main()

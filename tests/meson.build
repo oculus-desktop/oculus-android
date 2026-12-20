@@ -1,0 +1,6 @@
+test('common', executable('test-common', common_sources, files('CommonTest.vala'), dependencies: common_deps))
+test('parental policy', find_program('python3'), args: ['-I', files('../waydroid/tests/test_policy.py')])
+test('android dns', find_program('python3'), args: ['-I', files('../waydroid/tests/test_dns.py')])
+test('android apk', find_program('python3'), args: ['-I', files('../waydroid/tests/test_apk.py')])
+test('android images', find_program('python3'), args: ['-I', files('test_service.py')])
+test('android nvidia', find_program('python3'), args: ['-I', files('../waydroid/tests/test_nvidia.py')])

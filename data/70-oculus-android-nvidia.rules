@@ -1,0 +1,2 @@
+# The render server runs as the person at the computer and allocates buffers through udmabuf
+SUBSYSTEM=="misc", KERNEL=="udmabuf", TAG+="uaccess"

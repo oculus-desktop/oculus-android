@@ -1,0 +1,13 @@
+[Unit]
+Description=Renders Android apps on the NVIDIA GPU
+ConditionPathExists=/run/oculus-android-nvidia/virgl_test_server
+
+# Started and stopped by the Waydroid session of the account Android runs for
+[Service]
+Environment=RENDER_SERVER_EXEC_PATH=/run/oculus-android-nvidia/virgl_render_server
+Environment=LD_LIBRARY_PATH=/run/oculus-android-nvidia
+ExecStartPre=-/usr/bin/rm -f /run/oculus-android-venus/open/venus.sock
+ExecStart=/run/oculus-android-nvidia/virgl_test_server --venus --multi-clients --socket-path /run/oculus-android-venus/open/venus.sock
+ExecStopPost=-/usr/bin/rm -f /run/oculus-android-venus/open/venus.sock
+Restart=on-failure
+RestartSec=1

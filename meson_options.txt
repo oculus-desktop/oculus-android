@@ -1,0 +1,2 @@
+option('services', type: 'boolean', value: true, description: 'The system service and the session bridge')
+option('app', type: 'boolean', value: true, description: 'The Android Apps app')

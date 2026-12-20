@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=com.oculusdesktop.AndroidBridge
+Exec=@libexecdir@/oculus-android-bridge
+SystemdService=oculus-android-bridge.service

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Android Apps
+Comment=Install and manage Android apps
+Keywords=android;apk;waydroid;phone;
+Exec=com.oculusdesktop.Android %F
+Icon=com.oculusdesktop.Android
+Terminal=false
+StartupNotify=true
+MimeType=application/vnd.android.package-archive;
+Categories=GTK;System;PackageManager;

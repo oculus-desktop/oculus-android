@@ -1,0 +1,4 @@
+# The render server's socket: Android's processes reach it through a mount of "open", and on the host only the account
+# Android runs for can get there (Waydroid's service opens the outer folder to it)
+d /run/oculus-android-venus 0700 root root -
+d /run/oculus-android-venus/open 1777 root root -

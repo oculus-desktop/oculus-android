@@ -1,0 +1,10 @@
+#!/bin/sh
+# Copyright 2026 Oculus Desktop Project
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Menu entries Waydroid made for this account, once Android apps are turned off or their app is uninstalled. Someone
+# running Waydroid on their own keeps theirs.
+set -eu
+[ -e /etc/waydroid-extra/images/system.img ] && exit 0
+systemctl --system -q is-enabled waydroid-container.service && exit 0
+apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+rm -f "$apps"/waydroid.*.desktop "$apps"/Waydroid.desktop

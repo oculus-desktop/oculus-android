@@ -1,0 +1,7 @@
+[Unit]
+Description=Android apps bridge
+
+[Service]
+Type=dbus
+BusName=com.oculusdesktop.AndroidBridge
+ExecStart=@libexecdir@/oculus-android-bridge

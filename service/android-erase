@@ -1,0 +1,87 @@
+#!/usr/bin/python3 -I
+# Copyright 2026 Oculus Desktop
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Erases Android's system state and the caller's Android apps and files. Run as root by oculus-app-services, which has
+already stopped Android and removed the shared folders.
+
+The account can rearrange its own folders while root deletes, so each step is opened without following links and the
+delete starts from the folder that was opened, not from a path looked up again."""
+import os
+import shutil
+import sys
+
+SYSTEM = "/var/lib/waydroid"
+LINKS = "/etc/waydroid-extra/images"
+FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+
+def mounted_inside(path, mountinfo="/proc/self/mountinfo"):
+    """Something mounted inside (a shared folder) holds files that are not Android's to erase."""
+    with open(mountinfo, "rb") as f:
+        for line in f:
+            fields = line.split(b" ")
+            point = fields[4].decode("unicode_escape").encode("latin-1") if len(fields) > 4 else b""
+            if point.startswith(os.fsencode(path) + b"/"):
+                return True
+    return False
+
+
+def open_under(base, parts):
+    """A descriptor for base/parts, or None if it isn't there as plain folders."""
+    fd = os.open(base, FLAGS)
+    for part in parts:
+        try:
+            step = os.open(part, FLAGS, dir_fd=fd)
+        except OSError:
+            os.close(fd)
+            return None
+        os.close(fd)
+        fd = step
+    return fd
+
+
+def remove(fd, name):
+    try:
+        os.unlink(name, dir_fd=fd)
+    except FileNotFoundError:
+        pass
+    except (IsADirectoryError, PermissionError):
+        # rmtree with a dir_fd never follows a link out of the tree
+        shutil.rmtree(name, dir_fd=fd)
+
+
+def empty(path):
+    """Everything in a folder, keeping the folder: its parent is read only here."""
+    fd = open_under(path, [])
+    if fd is None:
+        return
+    try:
+        for name in os.listdir(fd):
+            remove(fd, name)
+    finally:
+        os.close(fd)
+
+
+def main():
+    home = os.path.realpath(os.environ["OCULUS_CALLER_HOME"])
+    data = os.path.join(home, ".local", "share", "waydroid")
+    for path in (SYSTEM, data):
+        if mounted_inside(path):
+            sys.exit("Something is still mounted in " + path)
+    for name in ("system.img", "vendor.img"):
+        path = os.path.join(LINKS, name)
+        if os.path.lexists(path):
+            os.unlink(path)
+    if os.path.isdir(SYSTEM):
+        empty(SYSTEM)
+    if int(os.environ["OCULUS_CALLER_UID"]) != 0:
+        fd = open_under(home, [".local", "share"])
+        if fd is not None:
+            try:
+                remove(fd, "waydroid")
+            finally:
+                os.close(fd)
+
+
+if __name__ == "__main__":
+    main()
