@@ -1,18 +1,15 @@
 #!/usr/bin/python3 -I
 # Copyright 2026 Oculus Desktop
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Points Waydroid at the images of the variant and prepares it. Run as root by oculus-app-services, which has already
-stopped Android and installed the images, and starts it again afterwards."""
+"""Points Waydroid at the images of the variant. Run by oculus-app-services, which has already stopped Android and
+installed the images, then has the image prepare Waydroid and starts it again."""
 import os
 import stat
-import subprocess
 import sys
-import time
 
 FLATPAK = "/var/lib/flatpak"
 LINKS = "/etc/waydroid-extra/images"
 PREFIX = "com.oculusdesktop.Android.Images."
-BINDER = "/dev/binderfs/binder-control"
 
 
 def find(extension, file, installation=FLATPAK, owner=0):
@@ -38,15 +35,6 @@ def find(extension, file, installation=FLATPAK, owner=0):
     return None
 
 
-def wait_for(path, seconds=30):
-    """Whether `path` appeared: the image links above make systemd mount binderfs, which takes a moment."""
-    for _ in range(seconds * 10):
-        if os.path.exists(path):
-            return True
-        time.sleep(0.1)
-    return os.path.exists(path)
-
-
 def link(target, path):
     if os.path.lexists(path):
         os.unlink(path)
@@ -64,11 +52,6 @@ def main(argv):
     os.makedirs(LINKS, mode=0o755, exist_ok=True)
     link(system, os.path.join(LINKS, "system.img"))
     link(vendor, os.path.join(LINKS, "vendor.img"))
-    if not wait_for(BINDER):
-        sys.exit("Android's kernel support (binderfs) isn't available")
-    subprocess.run(["/usr/bin/waydroid", "init", "-f"], check=True)
-    # Run from here, init leaves its folder with a label the container service may not write
-    subprocess.run(["/usr/sbin/restorecon", "-RF", "/var/lib/waydroid"], check=True)
 
 
 if __name__ == "__main__":

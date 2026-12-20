@@ -1,0 +1,32 @@
+#!/usr/bin/python3 -I
+# Copyright 2026 Oculus Desktop
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Prepares Waydroid for the images it was pointed at. Waydroid does this only for root, so the image ships it and
+oculus-app-services runs it after the app's own helper. It takes nothing from the app."""
+import os
+import subprocess
+import sys
+import time
+
+BINDER = "/dev/binderfs/binder-control"
+
+
+def wait_for(path, seconds=30):
+    """Whether `path` appeared: the image links make systemd mount binderfs, which takes a moment."""
+    for _ in range(seconds * 10):
+        if os.path.exists(path):
+            return True
+        time.sleep(0.1)
+    return os.path.exists(path)
+
+
+def main():
+    if not wait_for(BINDER):
+        sys.exit("Android's kernel support (binderfs) isn't available")
+    subprocess.run(["/usr/bin/waydroid", "init", "-f"], check=True)
+    # Run from here, init leaves its folder with a label the container service may not write
+    subprocess.run(["/usr/sbin/restorecon", "-RF", "/var/lib/waydroid"], check=True)
+
+
+if __name__ == "__main__":
+    main()

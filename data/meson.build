@@ -24,5 +24,12 @@ install_data('oculus-android-nvidia.tmpfiles', rename: 'oculus-android-nvidia.co
 install_data('70-oculus-android-nvidia.rules', install_dir: prefix / 'lib' / 'udev' / 'rules.d')
 install_data('oculus-android.cil', install_dir: datadir / 'oculus' / 'selinux')
 # The app's own service stops and starts Waydroid's container (oculus-app-services)
+# What the app's actions may read and write, and what only the image may do for them
+offers = datadir / 'oculus-app-services'
+install_data('oculus-android.writable', rename: 'oculus-android.ini', install_dir: offers / 'writable.d')
+install_data('oculus-android.readable', rename: 'oculus-android.ini', install_dir: offers / 'readable.d')
+configure_file(input: 'oculus-android.commands.in', output: 'oculus-android.ini', configuration: unit,
+    install_dir: offers / 'commands.d')
+install_data('oculus-android-init', install_dir: libexecdir, install_mode: 'rwxr-xr-x')
 install_data('oculus-android.units', rename: 'oculus-android.ini', install_dir: datadir / 'oculus-app-services' / 'units.d')
 install_data('oculus-android.tmpfiles', rename: 'oculus-android.conf', install_dir: prefix / 'lib' / 'tmpfiles.d')

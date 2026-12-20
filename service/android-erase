@@ -1,8 +1,8 @@
 #!/usr/bin/python3 -I
 # Copyright 2026 Oculus Desktop
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Erases Android's system state and the caller's Android apps and files. Run as root by oculus-app-services, which has
-already stopped Android and removed the shared folders.
+"""Erases Android's system state and the caller's Android apps and files. Run by oculus-app-services, which has already
+stopped Android and removed the shared folders.
 
 The account can rearrange its own folders while root deletes, so each step is opened without following links and the
 delete starts from the folder that was opened, not from a path looked up again."""

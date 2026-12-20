@@ -1,0 +1,6 @@
+# What com.oculusdesktop.Android's actions may write
+[/var/lib/waydroid]
+App=com.oculusdesktop.Android
+
+[/etc/waydroid-extra]
+App=com.oculusdesktop.Android

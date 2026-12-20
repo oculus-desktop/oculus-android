@@ -1,0 +1,3 @@
+# The images, in the extensions the app installs
+[/var/lib/flatpak/runtime]
+App=com.oculusdesktop.Android

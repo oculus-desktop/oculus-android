@@ -1,8 +1,8 @@
 #!/usr/bin/python3 -I
 # Copyright 2026 Oculus Desktop
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Forgets which images Waydroid uses, so that Android apps are off. Run as root by oculus-app-services, which has
-already stopped Android."""
+"""Forgets which images Waydroid uses, so that Android apps are off. Run by oculus-app-services, which has already
+stopped Android."""
 import os
 
 for name in ("system.img", "vendor.img"):

@@ -1,0 +1,4 @@
+# What the image runs for com.oculusdesktop.Android after its action
+[waydroid-init]
+Exec=@libexecdir@/oculus-android-init;
+App=com.oculusdesktop.Android
