@@ -287,9 +287,30 @@ public class OculusAndroid.MainWindow : Gtk.ApplicationWindow {
             }
         } catch (Error e) {
             DBusError.strip_remote_error (e);
-            report (e.message);
+            warning ("%s: %s", task, e.message);
+            show_failure (task, e.message);
             show_page (system.variant == "" ? "setup" : "stopped");
         }
+    }
+
+    /* A task that failed: unlike a notification, this stays until it is read, and its details can be copied */
+    private void show_failure (string task, string details) {
+        unowned string title;
+        switch (task) {
+            case "enable": title = "Android Couldn't Be Set Up"; break;
+            case "switch": title = "The Android Version Couldn't Be Changed"; break;
+            case "start": title = "Android Couldn't Be Started"; break;
+            case "stop": title = "Android Couldn't Be Stopped"; break;
+            case "disable": title = "Android Couldn't Be Turned Off"; break;
+            default: title = "Android Couldn't Be Erased"; break;
+        }
+        var dialog = new Granite.MessageDialog.with_image_from_icon_name (title,
+            "Try again. If it keeps failing, the details below say why.", "dialog-error", Gtk.ButtonsType.CLOSE) {
+            transient_for = this, modal = true
+        };
+        dialog.show_error_details (details);
+        dialog.response.connect (() => dialog.destroy ());
+        dialog.present ();
     }
 
     private void report (string message) {
