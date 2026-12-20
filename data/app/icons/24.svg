@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+<!-- The Android robot is reproduced or modified from work created and shared by Google and used according
+     to terms described in the Creative Commons 3.0 Attribution License. -->
+<defs>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#667885"/><stop offset="1" stop-color="#485a6c"/></linearGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4d4d4"/></linearGradient>
+<linearGradient id="droid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cc76a"/><stop offset="1" stop-color="#34a853"/></linearGradient>
+<linearGradient id="t0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ed5353"/><stop offset="1" stop-color="#c6262e"/></linearGradient>
+<linearGradient id="t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64baff"/><stop offset="1" stop-color="#3689e6"/></linearGradient>
+<linearGradient id="t2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe16b"/><stop offset="1" stop-color="#f9c440"/></linearGradient>
+<linearGradient id="t3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cd9ef7"/><stop offset="1" stop-color="#a56de2"/></linearGradient>
+<linearGradient id="hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.45"/><stop offset="0.15" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.85" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#fff" stop-opacity="0.25"/></linearGradient>
+<linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0"/><stop offset="0.5"/><stop offset="1" stop-opacity="0"/></linearGradient>
+<radialGradient id="shl" cx="1" cy="0.5" r="1" gradientTransform="translate(1 0.5) scale(1 0.5) translate(-1 -0.5)"><stop offset="0"/><stop offset="1" stop-opacity="0"/></radialGradient>
+<radialGradient id="shr" cx="0" cy="0.5" r="1" gradientTransform="translate(0 0.5) scale(1 0.5) translate(0 -0.5)"><stop offset="0"/><stop offset="1" stop-opacity="0"/></radialGradient>
+</defs>
+<g opacity="0.6"><rect x="6" y="21" width="12" height="2" rx="0" fill="url(#sh)"/><rect x="5" y="21" width="1" height="2" rx="0" fill="url(#shl)"/><rect x="18" y="21" width="1" height="2" rx="0" fill="url(#shr)"/></g>
+<path d="M8.99 4.61L6.96 0.9" stroke="#34a853" stroke-width="1" stroke-linecap="round"/>
+<path d="M15.01 4.61L17.04 0.9" stroke="#34a853" stroke-width="1" stroke-linecap="round"/>
+<path d="M5.5 9.5A6.5 6.5 0 0 1 18.5 9.5Z" fill="url(#droid)" stroke="#1e6b35" stroke-opacity="0.8"/>
+<rect x="8" y="6" width="2" height="2" rx="0" fill="#fff"/>
+<rect x="14" y="6" width="2" height="2" rx="0" fill="#fff"/>
+<rect x="5.5" y="11.5" width="13" height="10" rx="3" fill="url(#body)" stroke="#273445" stroke-opacity="0.9"/>
+<rect x="6.5" y="12.5" width="11" height="8" rx="2" fill="none" stroke="url(#hi)"/>
+<rect x="7.5" y="13.5" width="9" height="6" rx="0" fill="url(#screen)" stroke="#273445" stroke-opacity="0.6"/>
+<rect x="8" y="13" width="3" height="3" rx="0.5" fill="#c6262e"/>
+<rect x="13" y="13" width="3" height="3" rx="0.5" fill="#3689e6"/>
+<rect x="8" y="17" width="3" height="3" rx="0.5" fill="#f9c440"/>
+<rect x="13" y="17" width="3" height="3" rx="0.5" fill="#a56de2"/>
+</svg>

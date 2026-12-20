@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 # Copyright 2026 Oculus Desktop
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""com.oculusdesktop.Services.com.oculusdesktop.Android.setup: what the Android Apps app asks of the host. It holds no
+"""com.oculusdesktop.Services.com.oculusdesktop.Android.setup: what the Apps for Android app asks of the host. It holds no
 privilege of its own. Each request names the app's bus connection to oculus-app-services, which checks that it is this
 app, asks polkit and does the work. It takes no paths or commands beyond a folder to share."""
 import glob

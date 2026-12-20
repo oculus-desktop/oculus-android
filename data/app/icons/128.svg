@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<!-- The Android robot is reproduced or modified from work created and shared by Google and used according
+     to terms described in the Creative Commons 3.0 Attribution License. -->
+<defs>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#667885"/><stop offset="1" stop-color="#485a6c"/></linearGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4d4d4"/></linearGradient>
+<linearGradient id="droid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cc76a"/><stop offset="1" stop-color="#34a853"/></linearGradient>
+<linearGradient id="t0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ed5353"/><stop offset="1" stop-color="#c6262e"/></linearGradient>
+<linearGradient id="t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64baff"/><stop offset="1" stop-color="#3689e6"/></linearGradient>
+<linearGradient id="t2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe16b"/><stop offset="1" stop-color="#f9c440"/></linearGradient>
+<linearGradient id="t3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cd9ef7"/><stop offset="1" stop-color="#a56de2"/></linearGradient>
+<linearGradient id="hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.45"/><stop offset="0.15" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.85" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#fff" stop-opacity="0.25"/></linearGradient>
+<linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0"/><stop offset="0.5"/><stop offset="1" stop-opacity="0"/></linearGradient>
+<radialGradient id="shl" cx="1" cy="0.5" r="1" gradientTransform="translate(1 0.5) scale(1 0.5) translate(-1 -0.5)"><stop offset="0"/><stop offset="1" stop-opacity="0"/></radialGradient>
+<radialGradient id="shr" cx="0" cy="0.5" r="1" gradientTransform="translate(0 0.5) scale(1 0.5) translate(0 -0.5)"><stop offset="0"/><stop offset="1" stop-opacity="0"/></radialGradient>
+</defs>
+<g opacity="0.6"><rect x="32" y="115" width="64" height="8" rx="0" fill="url(#sh)"/><rect x="27" y="115" width="5" height="8" rx="0" fill="url(#shl)"/><rect x="96" y="115" width="5" height="8" rx="0" fill="url(#shr)"/></g>
+<path d="M49.38 19.82L39.52 1.8" stroke="#34a853" stroke-width="4.08" stroke-linecap="round"/>
+<path d="M78.62 19.82L88.48 1.8" stroke="#34a853" stroke-width="4.08" stroke-linecap="round"/>
+<path d="M30.5 45.5A33.5 33.5 0 0 1 97.5 45.5Z" fill="url(#droid)" stroke="#1e6b35" stroke-opacity="0.8"/>
+<circle cx="49.38" cy="32.4" r="4.08" fill="#fff"/>
+<circle cx="78.62" cy="32.4" r="4.08" fill="#fff"/>
+<rect x="25.5" y="48.5" width="77" height="70" rx="15" fill="url(#body)" stroke="#273445" stroke-opacity="0.9"/>
+<rect x="26.5" y="49.5" width="75" height="68" rx="14" fill="none" stroke="url(#hi)"/>
+<rect x="32.5" y="59.5" width="63" height="48" rx="2" fill="url(#screen)" stroke="#273445" stroke-opacity="0.6"/>
+<rect x="43" y="67" width="17" height="17" rx="4.25" fill="#000" opacity="0.15"/>
+<rect x="43.5" y="66.5" width="16" height="16" rx="4.25" fill="url(#t0)" stroke="#a10705" stroke-opacity="0.8"/>
+<rect x="44.5" y="67.5" width="14" height="14" rx="3.25" fill="none" stroke="url(#hi)"/>
+<rect x="68" y="67" width="17" height="17" rx="4.25" fill="#000" opacity="0.15"/>
+<rect x="68.5" y="66.5" width="16" height="16" rx="4.25" fill="url(#t1)" stroke="#0d52bf" stroke-opacity="0.8"/>
+<rect x="69.5" y="67.5" width="14" height="14" rx="3.25" fill="none" stroke="url(#hi)"/>
+<rect x="43" y="89" width="17" height="17" rx="4.25" fill="#000" opacity="0.15"/>
+<rect x="43.5" y="88.5" width="16" height="16" rx="4.25" fill="url(#t2)" stroke="#ad5f00" stroke-opacity="0.8"/>
+<rect x="44.5" y="89.5" width="14" height="14" rx="3.25" fill="none" stroke="url(#hi)"/>
+<rect x="68" y="89" width="17" height="17" rx="4.25" fill="#000" opacity="0.15"/>
+<rect x="68.5" y="88.5" width="16" height="16" rx="4.25" fill="url(#t3)" stroke="#7239b3" stroke-opacity="0.8"/>
+<rect x="69.5" y="89.5" width="14" height="14" rx="3.25" fill="none" stroke="url(#hi)"/>
+</svg>

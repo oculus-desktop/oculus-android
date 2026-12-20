@@ -30,7 +30,7 @@ public class OculusAndroid.MainWindow : Gtk.ApplicationWindow {
     private File? waiting_apk = null;
 
     public MainWindow (Gtk.Application application, Fdroid.Repo? repo = null) {
-        Object (application: application, repo: repo, title: "Android Apps", default_width: 620, default_height: 560);
+        Object (application: application, repo: repo, title: "Apps for Android", default_width: 620, default_height: 560);
     }
 
     construct {
@@ -43,7 +43,7 @@ public class OculusAndroid.MainWindow : Gtk.ApplicationWindow {
         switch_menu = new Menu ();
         menu.append ("Stop Android", "win.stop");
         menu.append_section (null, switch_menu);
-        menu.append ("Turn Off Android Apps", "win.disable");
+        menu.append ("Turn Off Apps for Android", "win.disable");
         menu.append ("Erase Android Apps and Data…", "win.erase");
         menu_button = new Gtk.MenuButton () {
             icon_name = "open-menu-symbolic",
@@ -63,7 +63,7 @@ public class OculusAndroid.MainWindow : Gtk.ApplicationWindow {
         titlebar = header;
 
         stack = new Gtk.Stack ();
-        stack.add_named (new Granite.Placeholder ("Android Apps Aren't Available") {
+        stack.add_named (new Granite.Placeholder ("Apps for Android Isn't Available") {
             description = "This system doesn't include the parts Android apps need. Update the system and try again."
         }, "unavailable");
         stack.add_named (setup_page (), "setup");
@@ -99,7 +99,7 @@ public class OculusAndroid.MainWindow : Gtk.ApplicationWindow {
             }
         });
         switcher = new Gtk.StackSwitcher () { stack = pages };
-        heading = new Gtk.Label ("Android Apps");
+        heading = new Gtk.Label ("Apps for Android");
         heading.add_css_class ("title");
         stack.add_named (pages, "apps");
 
@@ -139,7 +139,7 @@ public class OculusAndroid.MainWindow : Gtk.ApplicationWindow {
         button.add_css_class (Granite.STYLE_CLASS_SUGGESTED_ACTION);
         button.clicked.connect (() => run.begin ("enable"));
 
-        var title = new Gtk.Label ("Set Up Android Apps") { xalign = 0 };
+        var title = new Gtk.Label ("Set Up Apps for Android") { xalign = 0 };
         title.add_css_class (Granite.STYLE_CLASS_H2_LABEL);
         var box = new Gtk.Box (VERTICAL, 12) {
             halign = CENTER, valign = CENTER, margin_start = 24, margin_end = 24, width_request = 380

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Android Apps
+Name=Apps for Android
 Comment=Install and manage Android apps
 Keywords=android;apk;waydroid;phone;
 Exec=com.oculusdesktop.Android %F

@@ -39,3 +39,9 @@ Order: tag this repository, then packages, then os-image. `apps.yml` does not li
 - **Web filter:** `oculus_dns.py` runs as the account and nftables sends Android's lookups to it.
 
 Not written: the camera (see `docs/android-apps-spikes.md`) and translations.
+
+## Attribution
+
+The Android robot is reproduced or modified from work created and shared by Google and used according to terms described
+in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/). It is used in the app's
+icon (`data/app/icons/`). Android is a trademark of Google LLC.
