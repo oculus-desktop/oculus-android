@@ -386,6 +386,23 @@ def _stop(args):
     container_manager.stop(args)
 
 
+def _keyboard_default(args):
+    """Android thinks a physical keyboard is attached, but is set to show its own on-screen one as well. That is turned
+    off the first time Android starts; from then on the setting is the user's."""
+    def settings(*command):
+        return _android(args, ["/system/bin/settings"] + list(command)).strip()
+
+    try:
+        # The mark is in Android's settings, so it goes when Android's data is erased
+        if settings("get", "secure", "oculus_keyboard_default") != "null":
+            return
+        settings("put", "secure", "show_ime_with_hard_keyboard", "0")
+        if settings("get", "secure", "show_ime_with_hard_keyboard") == "0":
+            settings("put", "secure", "oculus_keyboard_default", "1")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        logging.warning("The on-screen keyboard setting was not changed: {}".format(e))
+
+
 def _refresh_folders(uid):
     """Folders shared before Android started are invisible to its apps until mounted again."""
     from gi.repository import Gio
@@ -430,6 +447,8 @@ def start(args, session):
         if not up and waited[0] < BOOT_SECONDS:
             return True
         _watch = 0
+        if up:
+            _keyboard_default(args)
         _enforce(args, uid, True)
         _keep_watching(args, uid)
         _refresh_folders(uid)
