@@ -14,6 +14,8 @@
   <developer id="com.oculusdesktop">
     <name>Oculus Desktop</name>
   </developer>
+  <url type="homepage">https://github.com/oculus-desktop/oculus-android</url>
+  <url type="bugtracker">https://github.com/oculus-desktop/os-image/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="27.0" date="2026-12-19"/>
