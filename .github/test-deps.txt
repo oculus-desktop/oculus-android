@@ -1,0 +1,7 @@
+# The app's dependencies: the spec builds only the services (-Dapp=false)
+pkgconfig(granite-7)
+pkgconfig(gtk4)
+pkgconfig(json-glib-1.0)
+pkgconfig(libarchive)
+pkgconfig(libsoup-3.0)
+pkgconfig(libcrypto)
