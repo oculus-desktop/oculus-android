@@ -22,8 +22,16 @@ endif
 subdir('src')
 if get_option('services')
     subdir('tests')
+    # Declared here rather than in tests/: valac only takes sources from below the folder that builds them
+    test('bridge', executable('test-bridge', common_sources,
+            files('tests/BridgeTest.vala', 'src/bridge/Bridge.vala', 'src/bridge/CallerInfo.vala'),
+            dependencies: common_deps, build_by_default: false))
 endif
 if get_option('app')
+    # The window itself; exits 77 without a display
+    test('ui', executable('test-ui', app_sources, files('tests/UiTest.vala'),
+            dependencies: app_deps, include_directories: fdroid_include, build_by_default: false),
+        env: ['FIXTURE_SCRIPTS=' + meson.project_source_root() / 'tests'], timeout: 300)
     subdir('data/app')
     subdir('service')
 endif
