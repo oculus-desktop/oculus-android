@@ -12,9 +12,33 @@ private DBusConnection connection;
 /* Kept until the process ends: letting go of it would wait for connections that are never dropped */
 private TestDBus? test_bus = null;
 
+/* A stand-in for /proc, holding one process */
+private string? proc_dir = null;
+
+private void proc_up (void* fixture) {
+    try {
+        proc_dir = DirUtils.make_tmp ("caller-XXXXXX");
+    } catch (FileError e) {
+        error ("%s", e.message);
+    }
+}
+
+private void proc_down (void* fixture) {
+    // GLib also calls this for a case that a filtered run leaves out, which was never set up
+    if (proc_dir == null) {
+        return;
+    }
+    var process = Path.build_filename (proc_dir, "42", "root");
+    FileUtils.unlink (Path.build_filename (process, ".flatpak-info"));
+    DirUtils.remove (process);
+    DirUtils.remove (Path.get_dirname (process));
+    DirUtils.remove (proc_dir);
+    proc_dir = null;
+}
+
 private void test_caller_files () {
     try {
-        var dir = DirUtils.make_tmp ("caller-XXXXXX");
+        unowned var dir = proc_dir;
         var process = Path.build_filename (dir, "42", "root");
         DirUtils.create_with_parents (process, 0700);
         var info = Path.build_filename (process, ".flatpak-info");
@@ -25,10 +49,6 @@ private void test_caller_files () {
             FileUtils.set_contents (info, bad);
             assert_null (CallerInfo.app_id_of_pid (42, dir));
         }
-        FileUtils.unlink (info);
-        DirUtils.remove (process);
-        DirUtils.remove (Path.get_dirname (process));
-        DirUtils.remove (dir);
     } catch (Error e) {
         error ("%s", e.message);
     }
@@ -77,7 +97,9 @@ private void test_others_are_turned_away () {
 
 public int main (string[] args) {
     Test.init (ref args);
-    Test.add_func ("/bridge/caller-files", test_caller_files);
+    var suite = new TestSuite ("caller");
+    suite.add (new TestCase ("files", proc_up, (fixture) => test_caller_files (), proc_down));
+    TestSuite.get_root ().add_suite ((owned) suite);
 
     // The package build may have no bus to start
     if (Environment.find_program_in_path ("dbus-daemon") != null) {

@@ -178,9 +178,12 @@ public class FakeSession : Object {
 /* Kept until the process ends: letting go of it would wait for connections that are never dropped */
 private TestDBus? test_bus = null;
 private Gtk.Application app;
-private MainWindow window;
-private FakeSystem host;
+private MainWindow? window;
+private DBusConnection connection;
+private FakeSystem? host;
 private FakeSession session;
+private uint host_id;
+private uint session_id;
 private string root;
 private string fixture;
 private string url;
@@ -329,6 +332,75 @@ private string apk_file (string name, string content) {
         error ("%s", e.message);
     }
     return path;
+}
+
+/* Every case starts with nothing downloaded or on record, and stand-ins that have heard nothing and hold what a
+ * computer not yet set up holds */
+private void ui_up (void* fixture) {
+    foreach (unowned var name in new string[] { "data", "config", "xdg-cache", "cache", "empty-cache" }) {
+        var file = File.new_for_path (Path.build_filename (root, name));
+        if (file.query_exists ()) {
+            delete_tree (file);
+        }
+    }
+
+    host = new FakeSystem ();
+    host.bus = connection;
+    session = new FakeSession ();
+    session.add ("org.lineageos.jelly", "Browser");
+    session.add ("com.android.calculator2", "Calculator");
+    try {
+        host_id = connection.register_object ("/com/oculusdesktop/Android1", host);
+        session_id = connection.register_object ("/com/oculusdesktop/AndroidBridge", session);
+        own (connection, "com.oculusdesktop.Services.com.oculusdesktop.Android.setup");
+        own (connection, "com.oculusdesktop.AndroidBridge");
+    } catch (Error e) {
+        error ("%s", e.message);
+    }
+}
+
+private void ui_down (void* fixture) {
+    // GLib also calls this for a case that a filtered run leaves out, which was never set up
+    if (host == null) {
+        return;
+    }
+
+    Gtk.Window[] open = {};
+    foreach (unowned var toplevel in Gtk.Window.list_toplevels ()) {
+        open += toplevel;
+    }
+    foreach (unowned var toplevel in open) {
+        toplevel.destroy ();
+    }
+    window = null;
+    // What the window had under way ends before its services go
+    settle ();
+    connection.unregister_object (host_id);
+    connection.unregister_object (session_id);
+    host = null;
+}
+
+/* Set up with Google apps, as ui_up otherwise */
+private void gapps_up (void* fixture) {
+    ui_up (fixture);
+    host.change_variant ("Gapps");
+}
+
+/* And the window open on the list of installed apps */
+private void apps_up (void* fixture) {
+    gapps_up (fixture);
+    open_window ();
+    reach ("apps");
+    wait_until (() => shows (window, "Calculator"), "the installed apps");
+}
+
+/* The store open, its list fetched */
+private void store_up (void* fixture) {
+    gapps_up (fixture);
+    open_window (new Fdroid.Repo (url, fingerprint, root + "/cache"));
+    reach ("apps");
+    window.show_store ();
+    wait_until (() => row_button ("Notes") != null, "the list");
 }
 
 private void test_setup () {
@@ -501,8 +573,6 @@ private void test_shared_folders () {
     press (window, "Stop Sharing");
     said ("Only an administrator can do that");
     assert_true (shows (window, "/home/someone/Music"));
-    host.failure = null;
-    stack_with ("installed").visible_child_name = "installed";
 }
 
 private void test_menu () {
@@ -611,7 +681,6 @@ private void row_says (string name, string label) {
 }
 
 private void test_store_cannot_be_reached () {
-    host.change_variant ("Gapps");
     open_window (new Fdroid.Repo (url + "-nothing", fingerprint, root + "/empty-cache"));
     reach ("apps");
     window.show_store ();
@@ -689,6 +758,7 @@ private void test_store_install () {
 private void test_store_update_and_refusal () {
     // An older version is on record: the one offered is an update, and comes first
     new Fdroid.Installed ().record ("org.example.notes", 2);
+    session.add ("org.example.notes", "Notes");
     open_window (new Fdroid.Repo (url, fingerprint, root + "/cache"));
     reach ("apps");
     window.show_store ();
@@ -806,17 +876,8 @@ public int main (string[] args) {
         server.listen_local (0, IPV4_ONLY);
         url = server.get_uris ().data.to_string () + "repo";
 
-        var connection = GLib.Bus.get_sync (BusType.SESSION);
+        connection = GLib.Bus.get_sync (BusType.SESSION);
         connection.exit_on_close = false;
-        host = new FakeSystem ();
-        host.bus = connection;
-        session = new FakeSession ();
-        session.add ("org.lineageos.jelly", "Browser");
-        session.add ("com.android.calculator2", "Calculator");
-        connection.register_object ("/com/oculusdesktop/Android1", host);
-        connection.register_object ("/com/oculusdesktop/AndroidBridge", session);
-        own (connection, "com.oculusdesktop.Services.com.oculusdesktop.Android.setup");
-        own (connection, "com.oculusdesktop.AndroidBridge");
 
         app = new Gtk.Application ("com.oculusdesktop.Android.UiTest", ApplicationFlags.NON_UNIQUE);
         app.register ();
@@ -829,21 +890,22 @@ public int main (string[] args) {
         settle ();
         Log.set_always_fatal (LogLevelFlags.LEVEL_CRITICAL);
 
-        Test.add_func ("/ui/setup", test_setup);
-        Test.add_func ("/ui/download-progress", test_download_progress);
-        Test.add_func ("/ui/installed-apps", test_installed_apps);
-        Test.add_func ("/ui/apk-files", test_apk_files);
-        Test.add_func ("/ui/google-play", test_google_play);
-        Test.add_func ("/ui/shared-folders", test_shared_folders);
-        Test.add_func ("/ui/menu", test_menu);
-        Test.add_func ("/ui/store-unreachable", test_store_cannot_be_reached);
-        Test.add_func ("/ui/store-browse", test_store_browse);
-        Test.add_func ("/ui/store-install", test_store_install);
-        Test.add_func ("/ui/store-update", test_store_update_and_refusal);
-        Test.add_func ("/ui/store-offline", test_store_without_network);
-        Test.add_func ("/ui/no-setup-service", test_no_setup_service);
+        var suite = new TestSuite ("ui");
+        suite.add (new TestCase ("setup", ui_up, (fixture) => test_setup (), ui_down));
+        suite.add (new TestCase ("download-progress", apps_up, (fixture) => test_download_progress (), ui_down));
+        suite.add (new TestCase ("installed-apps", apps_up, (fixture) => test_installed_apps (), ui_down));
+        suite.add (new TestCase ("apk-files", apps_up, (fixture) => test_apk_files (), ui_down));
+        suite.add (new TestCase ("google-play", apps_up, (fixture) => test_google_play (), ui_down));
+        suite.add (new TestCase ("shared-folders", apps_up, (fixture) => test_shared_folders (), ui_down));
+        suite.add (new TestCase ("menu", apps_up, (fixture) => test_menu (), ui_down));
+        suite.add (new TestCase ("store-unreachable", gapps_up, (fixture) => test_store_cannot_be_reached (), ui_down));
+        suite.add (new TestCase ("store-browse", gapps_up, (fixture) => test_store_browse (), ui_down));
+        suite.add (new TestCase ("store-install", store_up, (fixture) => test_store_install (), ui_down));
+        suite.add (new TestCase ("store-update", gapps_up, (fixture) => test_store_update_and_refusal (), ui_down));
+        suite.add (new TestCase ("store-offline", store_up, (fixture) => test_store_without_network (), ui_down));
+        suite.add (new TestCase ("no-setup-service", ui_up, (fixture) => test_no_setup_service (), ui_down));
+        TestSuite.get_root ().add_suite ((owned) suite);
         status = Test.run ();
-        window.destroy ();
     } catch (Error e) {
         error ("%s", e.message);
     }
